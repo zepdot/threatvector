@@ -17,7 +17,7 @@ KONUM_KELIMELERI = ["loc_system", "loc_windowsapps", "loc_programfiles",
                     "loc_temp", "loc_appdata", "loc_downloads", "loc_public"]
 IMZA_KELIMELERI = ["sig_signed", "sig_unsigned", "sig_invalid", "sig_packaged"]
 PORT_KELIMELERI = ["port_80", "port_443", "port_3333", "port_4444"]
-CMD_KELIMELERI = ["cmd_stratum", "cmd_pool", "cmd_hidden", "cmd_enc"]
+CMD_KELIMELERI = ["cmd_stratum", "cmd_pool", "cmd_hidden", "cmd_enc", "cmd_encrypt"]
 
 # DLL'ler şimdilik boş. Gerçek out.json verisine bakıp ayırt edici 5-10 tanesini seç.
 # Örnek: ["dll_wininet.dll", "dll_ws2_32.dll"]  (collector DLL adlarına "dll_" ekler)

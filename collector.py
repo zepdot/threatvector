@@ -101,6 +101,8 @@ def location_category(exe_path):
         return "loc_programfiles"
     if "\\appdata\\local\\temp" in p or "\\windows\\temp" in p or "\\tmp" in p:
         return "loc_temp"
+    if re.match(r"^[a-z]:\\windows\\", p):   # explorer.exe gibi C:\Windows altindakiler
+        return "loc_system"
     if "\\appdata\\" in p:
         return "loc_appdata"
     if "\\downloads" in p:
@@ -127,9 +129,10 @@ def safe(fn, default=None):
 # --------------------------------------------------------------------------
 # 3) ANA TOPLAMA
 # --------------------------------------------------------------------------
-def collect(interval=1.0):
+def collect(interval=1.0, with_modules=True):
     """Tum sureclerden iki olcum arasinda (interval sn) veri toplar.
-    Hiz (cpu, disk, ag) iki olcumun farkindan hesaplanir."""
+    Hiz (cpu, disk, ag) iki olcumun farkindan hesaplanir.
+    with_modules=False: DLL taramasini atlar (cok daha hizli; sozlukte DLL yok)."""
     # PID 0 = System Idle Process (gercek bir program degil), MY_PID = bu script
     procs = [p for p in psutil.process_iter() if p.pid not in (0, MY_PID)]
 
@@ -168,13 +171,15 @@ def collect(interval=1.0):
         listening = [c for c in conns if c.status == "LISTEN"]
 
         # DLL / yuklu modul adlari
-        maps = safe(p.memory_maps, []) or []
-        modules = sorted({os.path.basename(m.path).lower() for m in maps
-                          if m.path.lower().endswith((".dll", ".so"))})
-        if not modules:  # bazi sistemlerde memory_maps bos gelir
-            ol = safe(p.open_files, []) or []
-            modules = sorted({os.path.basename(f.path).lower() for f in ol
-                              if f.path.lower().endswith((".dll", ".so"))})
+        modules = []
+        if with_modules:
+            maps = safe(p.memory_maps, []) or []
+            modules = sorted({os.path.basename(m.path).lower() for m in maps
+                              if m.path.lower().endswith((".dll", ".so"))})
+            if not modules:  # bazi sistemlerde memory_maps bos gelir
+                ol = safe(p.open_files, []) or []
+                modules = sorted({os.path.basename(f.path).lower() for f in ol
+                                  if f.path.lower().endswith((".dll", ".so"))})
 
         cmdline = " ".join(info.get("cmdline") or [])
         age = time.time() - (info.get("create_time") or time.time())
@@ -236,9 +241,11 @@ if __name__ == "__main__":
     ap.add_argument("--json", help="tum sonuclari bu dosyaya yaz")
     ap.add_argument("--top", type=int, default=15,
                     help="ekrana yazilacak surec sayisi (CPU'ya gore)")
+    ap.add_argument("--no-modules", action="store_true",
+                    help="DLL taramasini atla (hizli)")
     args = ap.parse_args()
 
-    data = collect()
+    data = collect(with_modules=not args.no_modules)
 
     if args.json:
         with open(args.json, "w", encoding="utf-8") as f:

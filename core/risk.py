@@ -1,13 +1,18 @@
 from core.vocabulary import RISKLI_KONUMLAR
 
+# Profil vektörleri ortak kelimeler taşıdığı için ilgisiz süreçlerde bile cosine 0.2-0.5 çıkar.
+# 0.50 ve altı "zararlı profile benzemiyor" sayılır; 0.50-1.00 arası 0-100'e ölçeklenir.
+ESIK_ILGISIZ = 0.50
+
 
 def risk_hesapla(row, benzerlikler):
     """0-100 arası risk ve hesabın adımlarını döndürür (arayüzde 'neden bu skor?' için).
     Cosine tek başına risk değildir, imza ve konum kuralları eklenir."""
-    en_kotu = max(("spyware", "cryptominer"), key=lambda k: benzerlikler[k])
+    en_kotu = max(("spyware", "cryptominer", "ransomware"), key=lambda k: benzerlikler[k])
     kotu = benzerlikler[en_kotu]
-    skor = kotu * 100
-    adimlar = [f"Temel skor: en yüksek zararlı cosine ({en_kotu}) {kotu:.3f} × 100 = {skor:.0f}"]
+    skor = max(0.0, (kotu - ESIK_ILGISIZ) / (1 - ESIK_ILGISIZ)) * 100
+    adimlar = [f"Temel skor: en yüksek zararlı cosine ({en_kotu}) {kotu:.3f}, "
+               f"{ESIK_ILGISIZ} üstü ölçeklenir = {skor:.0f}"]
 
     w = row.get("words", {})
     imza = w.get("signature", "sig_unknown")

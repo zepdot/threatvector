@@ -76,3 +76,21 @@ def test_risk_adimlari_tutarli():
     r = analyze(row)
     assert len(r["risk_adimlari"]) >= 3
     assert r["risk_adimlari"][-1] == f"Sonuç: {r['risk']} / 100"
+
+
+def test_sahte_fidye_ransomware_profiline_yakin():
+    r = analyze(satir("fidye.exe", cpu=8, ram=0.5, thr=3, disk=25e6, yas=20,
+                      konum="loc_temp", imza="sig_unsigned", cmd=["encrypt"]))
+    assert r["closest"] == "ransomware" and r["level"] == "yüksek"
+
+
+def test_imzali_yedekleme_yogun_disk_yanlis_alarm_vermez():
+    r = analyze(satir("backup.exe", cpu=10, thr=8, disk=40e6, yas=3000))
+    assert r["level"] == "düşük"
+
+
+def test_arka_kapi_spyware_profiline_yakin():
+    r = analyze(satir("kapi.exe", cpu=0.5, thr=4, disk=2e3, uzak=2, dinle=1, yas=20,
+                      konum="loc_temp", imza="sig_unsigned",
+                      ports=["port_4444"], cmd=["hidden"]))
+    assert r["closest"] == "spyware" and r["level"] == "yüksek"
